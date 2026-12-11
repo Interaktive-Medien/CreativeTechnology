@@ -1,0 +1,95 @@
+<!doctype html>
+<!--
+  index.html — Art-Net Box Konfiguration (Captive Portal)
+  Wird per LittleFS auf den ESP32-C6 hochgeladen und vom Webserver (wlan.h) ausgeliefert.
+  Erreichbar im Hotspot "artnetbox<ID>" (http://192.168.4.1) und im WLAN unter http://<IP der Box>.
+-->
+<html lang="de">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Art-Net Box — Setup</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+
+<body>
+  <div class="card">
+    <h1 id="title">Art-Net Box</h1>
+    <p class="sub" id="status">Einstellungen</p>
+
+    <div class="tabs">
+      <div class="tab active" id="tab-home" onclick="showTab('home')">Heimnetz</div>
+      <div class="tab" id="tab-school" onclick="showTab('school')">Schulnetz</div>
+      <div class="tab" id="tab-artnet" onclick="showTab('artnet')">Art-Net</div>
+    </div>
+
+    <!-- Heimnetzwerk -->
+    <form class="form active" id="form-home" action="/save" method="POST">
+      <input type="hidden" name="mode" value="home">
+      <label>SSID</label>
+      <input type="text" name="ssid_privat" placeholder="z.B. FritzBox-1234" required>
+      <label>Passwort</label>
+      <input type="password" name="pass_privat" placeholder="WLAN-Passwort">
+      <button type="submit">Speichern &amp; Verbinden</button>
+    </form>
+
+    <!-- Schulnetzwerk (WPA2-Enterprise) -->
+    <form class="form" id="form-school" action="/save" method="POST">
+      <input type="hidden" name="mode" value="school">
+      <label>Netzwerkname</label>
+      <input type="text" name="ssid_schule" placeholder="z.B. eduroam" required>
+      <label>Username</label>
+      <input type="text" name="user_schule" placeholder="z.B. me@fhgr.ch" required>
+      <label>Passwort</label>
+      <input type="password" name="pass_schule" placeholder="Passwort">
+      <button type="submit">Speichern &amp; Verbinden</button>
+    </form>
+
+    <!-- Art-Net Einstellungen -->
+    <form class="form" id="form-artnet" action="/save" method="POST">
+      <input type="hidden" name="mode" value="artnet">
+
+      <div class="row">
+        <div>
+          <label>Net</label>
+          <input type="number" name="net" min="0" max="127" placeholder="0">
+        </div>
+        <div>
+          <label>Subnet</label>
+          <input type="number" name="subnet" min="0" max="15" placeholder="0">
+        </div>
+        <div>
+          <label>Universe</label>
+          <input type="number" name="universe" min="0" max="15" placeholder="0">
+        </div>
+      </div>
+
+      <label>DMX-Startadresse</label>
+      <input type="number" name="startaddr" min="1" max="510" placeholder="1">
+
+      <label>Anzahl Pixel (Ring = 12, mit Strip mehr)</label>
+      <input type="number" name="pixels" min="1" max="680" placeholder="12">
+
+      <label>Max. Helligkeit (0–255)</label>
+      <input type="number" name="brightness" min="0" max="255" placeholder="150">
+
+      <label>Farbreihenfolge</label>
+      <select name="colororder">
+        <option value="GRB">GRB (WS2812B, WS2813, WS2815)</option>
+        <option value="RGB">RGB</option>
+      </select>
+
+      <label>Box-ID (bestimmt den Hotspot-Namen)</label>
+      <input type="number" name="boxid" min="0" max="999" placeholder="1">
+
+      <p class="info" id="mapping"></p>
+      <button type="submit">Speichern &amp; Neustarten</button>
+    </form>
+    <p class="hint">Nach dem Speichern startet die Art-Net Box neu.</p>
+  </div>
+
+  <script src="js/script.js"></script>
+</body>
+
+</html>
