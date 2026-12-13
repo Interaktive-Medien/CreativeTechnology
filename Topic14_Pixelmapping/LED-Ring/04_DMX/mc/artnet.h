@@ -68,54 +68,54 @@ void sendArtPollReply(IPAddress destination) {
 
   for (int i = 0; i < universeCount(); i++) {
     uint16_t portAddress = startPortAddress() + i;
-    uint8_t r[239];
-    memset(r, 0, sizeof(r));
+    uint8_t reply[239];
+    memset(reply, 0, sizeof(reply));
 
-    memcpy(r, "Art-Net", 8);
-    r[8] = OP_POLL_REPLY & 0xFF;
-    r[9] = OP_POLL_REPLY >> 8;
-    for (int k = 0; k < 4; k++) r[10 + k] = ip[k];
-    r[14] = ARTNET_PORT & 0xFF;  // Port, Little Endian
-    r[15] = ARTNET_PORT >> 8;
-    r[16] = 0;  // Firmware-Version
-    r[17] = 1;
-    r[18] = (portAddress >> 8) & 0x7F;  // NetSwitch
-    r[19] = (portAddress >> 4) & 0x0F;  // SubSwitch
-    r[20] = 0x00;                       // OEM: unbekannt (0x00FF)
-    r[21] = 0xFF;
-    r[23] = 0xD0;  // Status1: Anzeige normal, Adresse per Web-Oberfläche gesetzt
-    r[24] = 0xF0;  // ESTA-Code 0x7FF0 = Prototyp / Eigenbau
-    r[25] = 0x7F;
-    snprintf((char*)&r[26], 18, "%s", boxName().c_str());  // ShortName
-    snprintf((char*)&r[44], 64, "Art-Net Box %d (ESP32-C6, %d Pixel)", settings.boxid,
+    memcpy(reply, "Art-Net", 8);
+    reply[8] = OP_POLL_REPLY & 0xFF;
+    reply[9] = OP_POLL_REPLY >> 8;
+    for (int k = 0; k < 4; k++) reply[10 + k] = ip[k];
+    reply[14] = ARTNET_PORT & 0xFF;  // Port, Little Endian
+    reply[15] = ARTNET_PORT >> 8;
+    reply[16] = 0;  // Firmware-Version
+    reply[17] = 1;
+    reply[18] = (portAddress >> 8) & 0x7F;  // NetSwitch
+    reply[19] = (portAddress >> 4) & 0x0F;  // SubSwitch
+    reply[20] = 0x00;                       // OEM: unbekannt (0x00FF)
+    reply[21] = 0xFF;
+    reply[23] = 0xD0;  // Status1: Anzeige normal, Adresse per Web-Oberfläche gesetzt
+    reply[24] = 0xF0;  // ESTA-Code 0x7FF0 = Prototyp / Eigenbau
+    reply[25] = 0x7F;
+    snprintf((char*)&reply[26], 18, "%s", boxName().c_str());  // ShortName
+    snprintf((char*)&reply[44], 64, "Art-Net Box %d (ESP32-C6, %d Pixel)", settings.boxid,
              settings.numPixels);  // LongName
-    snprintf((char*)&r[108], 64, "#0001 [%04d] OK", pollReplyCounter % 10000);  // NodeReport
-    r[173] = 1;                        // NumPorts (pro Reply ein Port)
-    r[174] = 0x80;                     // PortType: Ausgang, DMX512
-    r[182] = receiving ? 0x80 : 0x00;  // GoodOutput: Daten werden ausgegeben
-    r[190] = portAddress & 0x0F;       // SwOut: Universe
-    r[200] = 0x00;                     // Style: StNode
-    memcpy(&r[201], mac, 6);
-    for (int k = 0; k < 4; k++) r[207 + k] = ip[k];  // BindIp
-    r[211] = i + 1;                                  // BindIndex
-    r[212] = apMode ? 0x09 : 0x0F;  // Status2: Web-Konfig, (DHCP), 15-Bit Port-Address
+    snprintf((char*)&reply[108], 64, "#0001 [%04d] OK", pollReplyCounter % 10000);  // NodeReport
+    reply[173] = 1;                        // NumPorts (pro Reply ein Port)
+    reply[174] = 0x80;                     // PortType: Ausgang, DMX512
+    reply[182] = receiving ? 0x80 : 0x00;  // GoodOutput: Daten werden ausgegeben
+    reply[190] = portAddress & 0x0F;       // SwOut: Universe
+    reply[200] = 0x00;                     // Style: StNode
+    memcpy(&reply[201], mac, 6);
+    for (int k = 0; k < 4; k++) reply[207 + k] = ip[k];  // BindIp
+    reply[211] = i + 1;                                  // BindIndex
+    reply[212] = apMode ? 0x09 : 0x0F;  // Status2: Web-Konfig, (DHCP), 15-Bit Port-Address
 
     artnetUdp.beginPacket(destination, ARTNET_PORT);
-    artnetUdp.write(r, sizeof(r));
+    artnetUdp.write(reply, sizeof(reply));
     artnetUdp.endPacket();
   }
 }
 
 // Wertet ein ArtDMX-Paket aus (Header und OpCode sind schon geprüft)
-void handleArtDmx(const uint8_t* p, int size) {
+void handleArtDmx(const uint8_t* packet, int size) {
   if (size < 18) return;
-  uint16_t portAddress = p[14] | ((p[15] & 0x7F) << 8);
+  uint16_t portAddress = packet[14] | ((packet[15] & 0x7F) << 8);
   int universeIndex = (int)portAddress - (int)startPortAddress();
   if (universeIndex < 0 || universeIndex >= universeCount()) return;  // nicht für diese Box
 
-  int length = (p[16] << 8) | p[17];  // Big Endian
+  int length = (packet[16] << 8) | packet[17];  // Big Endian
   if (length > size - 18) length = size - 18;
-  ledsWriteUniverse(universeIndex, p + 18, length);  // in leds.h
+  ledsWriteUniverse(universeIndex, packet + 18, length);  // in leds.h
 
   lastDmxMillis = millis();
   lastSenderIP = artnetUdp.remoteIP();

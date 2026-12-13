@@ -103,7 +103,7 @@ void renderPageArtnet() {
     display.printf("Universes: %d-%d\n", startPortAddress(), startPortAddress() + count - 1);
   }
   display.printf("Startadresse: %d\n", settings.startAddress);
-  display.printf("Pixel: %d (%s)\n", settings.numPixels, settings.colorOrder.c_str());
+  display.printf("Pixel: %d\n", settings.numPixels);
   display.printf("Helligkeit: %d\n", settings.brightness);
   display.display();
 }
